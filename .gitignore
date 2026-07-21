@@ -1,0 +1,12 @@
+# Data (large) — regenerate via phase1_pipeline.py, never commit
+data/raw/
+data/CICIDS_2017/
+data/processed/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Keep small tracked artifacts: models/*.pth and logs/*.json are intentionally NOT ignored.

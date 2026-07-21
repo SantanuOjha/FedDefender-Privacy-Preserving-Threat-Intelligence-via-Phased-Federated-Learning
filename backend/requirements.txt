@@ -1,0 +1,5 @@
+# Phase 1 (core ML). Later phases append: flwr (Phase 2), fastapi/uvicorn/websockets (Phase 2), shap (Phase 3).
+torch
+scikit-learn
+numpy
+pandas

@@ -1,0 +1,48 @@
+{
+  "task": "binary NIDS (0=BENIGN, 1=ATTACK)",
+  "n_features": 70,
+  "n_samples": {
+    "train": 1979513,
+    "val": 424181,
+    "test": 424182
+  },
+  "epochs_trained": 8,
+  "class_mapping": {
+    "0": "BENIGN",
+    "1": "Bot",
+    "2": "DDoS",
+    "3": "DoS GoldenEye",
+    "4": "DoS Hulk",
+    "5": "DoS Slowhttptest",
+    "6": "DoS slowloris",
+    "7": "FTP-Patator",
+    "8": "Heartbleed",
+    "9": "Infiltration",
+    "10": "PortScan",
+    "11": "SSH-Patator",
+    "12": "Web Attack Brute Force",
+    "13": "Web Attack Sql Injection",
+    "14": "Web Attack XSS"
+  },
+  "metrics": {
+    "accuracy": 0.9740512327255754,
+    "precision": 0.8875236598120048,
+    "recall": 0.994142590196924,
+    "f1": 0.9378125052966999,
+    "roc_auc": 0.9980993269123372,
+    "confusion_matrix": [
+      [
+        330180,
+        10518
+      ],
+      [
+        489,
+        82995
+      ]
+    ]
+  },
+  "target_upper_bound": {
+    "accuracy": 0.9740512327255754,
+    "f1": 0.9378125052966999
+  }
+}

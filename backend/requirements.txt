@@ -1,5 +1,11 @@
-# Phase 1 (core ML). Later phases append: flwr (Phase 2), fastapi/uvicorn/websockets (Phase 2), shap (Phase 3).
+# Phase 1 (core ML). Later phases append: shap (Phase 3).
 torch
 scikit-learn
 numpy
 pandas
+
+# Phase 2 (federated learning + control gateway)
+flwr>=1.12
+fastapi
+uvicorn
+websockets

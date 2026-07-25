@@ -10,3 +10,5 @@ __pycache__/
 venv/
 
 # Keep small tracked artifacts: models/*.pth and logs/*.json are intentionally NOT ignored.
+.claude/
+CLAUDE.md

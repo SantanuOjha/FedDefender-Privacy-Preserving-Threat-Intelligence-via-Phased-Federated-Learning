@@ -13,6 +13,7 @@ Artifacts:
     data/processed/scaler.pkl            fitted StandardScaler (joblib)
     data/processed/feature_names.json    column order the scaler/model expect
     data/processed/clients/client_N.pt   non-IID client tensors (X, y_binary, y_multi)
+    data/processed/test.pt               central test split: no row occurs in any client
     models/centralized_baseline.pth      trained baseline weights
     logs/phase1_summary.json             metrics = Phase 2 target upper bound
 """
@@ -178,16 +179,31 @@ def clean(df: pd.DataFrame):
     return df, y_binary, y_multi, class_map
 
 
+def unseen_rows(test_ids: np.ndarray, *other_ids: np.ndarray) -> np.ndarray:
+    """Mask of test rows with no exact copy in the other splits."""
+    return ~np.isin(test_ids, np.concatenate(other_ids))
+
+
 def make_splits(X_df, y_binary, y_multi, cfg: Config):
-    """Stratified 70/15/15 split, then StandardScaler FIT ON TRAIN ONLY (no leakage)."""
+    """Stratified 70/15/15 split, then StandardScaler FIT ON TRAIN ONLY (no leakage).
+
+    CICIDS2017 repeats many flows exactly, so test rows that also occur in train or
+    val are dropped: otherwise the score would partly reward memorization.
+    """
     feature_names = list(X_df.columns)
+    row_ids = pd.util.hash_pandas_object(X_df, index=False).to_numpy()
     X = X_df.to_numpy(dtype=np.float32)
 
     tmp = cfg.val_frac + cfg.test_frac
-    Xtr, Xtmp, ybtr, ybtmp, ymtr, ymtmp = train_test_split(
-        X, y_binary, y_multi, test_size=tmp, stratify=y_binary, random_state=SEED)
-    Xval, Xte, ybval, ybte, ymval, ymte = train_test_split(
-        Xtmp, ybtmp, ymtmp, test_size=cfg.test_frac / tmp, stratify=ybtmp, random_state=SEED)
+    Xtr, Xtmp, ybtr, ybtmp, ymtr, ymtmp, idtr, idtmp = train_test_split(
+        X, y_binary, y_multi, row_ids, test_size=tmp, stratify=y_binary, random_state=SEED)
+    Xval, Xte, ybval, ybte, ymval, ymte, idval, idte = train_test_split(
+        Xtmp, ybtmp, ymtmp, idtmp, test_size=cfg.test_frac / tmp, stratify=ybtmp, random_state=SEED)
+
+    unseen = unseen_rows(idte, idtr, idval)
+    log.info("dropped %s of %s test rows that repeat a train/val row",
+             f"{int((~unseen).sum()):,}", f"{len(unseen):,}")
+    Xte, ybte, ymte = Xte[unseen], ybte[unseen], ymte[unseen]
 
     scaler = StandardScaler().fit(Xtr)
     trans = lambda a: scaler.transform(a).astype(np.float32)
@@ -221,6 +237,13 @@ def split_non_iid_dirichlet(X, y, num_clients=3, alpha=0.5, seed=SEED):
         for i, part in enumerate(np.split(idx, cuts)):
             clients[i].extend(part.tolist())
     return [np.array(sorted(c)) for c in clients]
+
+
+def save_test_split(splits, cfg: Config) -> None:
+    """Save the central test split: it scores the baseline and every federated round."""
+    X, yb, ym = splits["test"]
+    torch.save({"X": torch.tensor(X), "y_binary": torch.tensor(yb, dtype=torch.float32).unsqueeze(1),
+                "y_multi": torch.tensor(ym)}, cfg.processed_dir / "test.pt")
 
 
 def save_client_partitions(splits, cfg: Config, class_map):
@@ -297,6 +320,7 @@ def main():
 
     # 2b. non-IID client partitions (+ printed skew table)
     save_client_partitions(splits, cfg, class_map)
+    save_test_split(splits, cfg)
 
     # 3. centralized baseline (Adam + BCEWithLogitsLoss + early stopping)
     Xtr, ytr = _tensors(splits["train"])

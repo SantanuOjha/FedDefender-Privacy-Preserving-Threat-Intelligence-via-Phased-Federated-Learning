@@ -9,6 +9,10 @@ __pycache__/
 .venv/
 venv/
 
-# Keep small tracked artifacts: models/*.pth and logs/*.json are intentionally NOT ignored.
+# Model weights and run outputs
+models/*.pth
+models/*.tmp
+logs/federated_history.json
+
 .claude/
 CLAUDE.md

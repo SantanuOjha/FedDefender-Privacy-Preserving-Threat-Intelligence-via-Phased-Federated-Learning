@@ -1,93 +1,145 @@
 """FedDefender control gateway (FastAPI).
 
-REST to start/inspect a federated run, plus a WebSocket that streams each round's
-metrics to the frontend. The heavy lifting runs in a background thread
-(``backend.run_phase2.run_federated``); this layer only starts it and relays the
-``RUN`` state the Flower strategy updates.
+REST to start/inspect a federated run and explain flagged traffic, plus a WebSocket
+that streams the run state to the dashboard. Training runs in a background thread
+(``run_federated``); this layer only starts it and relays ``RUN``.
 
-    uvicorn backend.main:app --reload
+    uvicorn backend.main:app --port 8000          # from the repo root
+    cd backend && uvicorn main:app --port 8000    # also works
 """
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import sys
 import threading
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
-from backend.federated.state import RUN
-from backend.run_phase2 import run_federated
+import joblib  # noqa: E402
+import torch  # noqa: E402
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect  # noqa: E402
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.responses import JSONResponse  # noqa: E402
+from pydantic import BaseModel, Field  # noqa: E402
+
+from backend.federated.server import DEFAULT_MODEL, DEFAULT_TEST  # noqa: E402
+from backend.federated.state import RUN  # noqa: E402
+from backend.ml.explain import explain_flagged, load_model  # noqa: E402
+from backend.run_phase2 import available_clients, run_federated  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s",
                     datefmt="%H:%M:%S")
 log = logging.getLogger("gateway")
 
-app = FastAPI(title="FedDefender Control Gateway", version="2.0")
+PHASE1_SUMMARY = ROOT / "logs" / "phase1_summary.json"
+PROCESSED = ROOT / "data" / "processed"
+
+app = FastAPI(title="FedDefender Control Gateway", version="3.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 
 
 class StartRequest(BaseModel):
     num_rounds: int = Field(10, ge=1, le=100)
     num_clients: int = Field(3, ge=1, le=10)
     enable_dp: bool = False
-    epsilon: float = Field(1.0, gt=0)
+    epsilon: float = Field(1.0, gt=0, le=100, description="privacy budget for the whole run")
     local_epochs: int = Field(1, ge=1, le=20)
-    max_samples: int | None = Field(None, description="cap rows/client for a fast smoke test")
+    max_samples: Optional[int] = Field(None, ge=100, description="cap rows/client (smoke test)")
+
+
+def _error(code: int, message: str) -> JSONResponse:
+    return JSONResponse(status_code=code, content={"error": message})
+
+
+def _state() -> Dict[str, Any]:
+    """The run plus the fixed facts the dashboard draws around it."""
+    baseline = None
+    if PHASE1_SUMMARY.exists():
+        baseline = json.loads(PHASE1_SUMMARY.read_text())["target_upper_bound"]
+    return {**RUN.snapshot(), "available_clients": available_clients(), "baseline": baseline}
 
 
 @app.get("/")
 def root():
-    return {"service": "FedDefender", "phase": 2, "status": RUN.snapshot()["status"]}
+    return {"service": "FedDefender", "status": RUN.snapshot()["status"]}
 
 
 @app.post("/api/federated/start")
 def start(req: StartRequest):
-    """Kick off a federated run in a background thread. 409 if one is already running."""
-    if RUN.is_running():
-        return JSONResponse(status_code=409, content={"error": "a run is already in progress",
-                                                       "status": RUN.snapshot()})
+    """Start a run in a background thread. 400 if data is missing, 409 if one is running."""
+    ready = available_clients()
+    if req.num_clients > ready:
+        return _error(400, f"Only {ready} client partitions exist. Run phase1_pipeline.py "
+                           f"--clients {req.num_clients} to create more.")
+    if not RUN.start(req.num_rounds, req.epsilon if req.enable_dp else None):
+        return _error(409, "A run is already in progress.")
 
     def _target():
         try:
-            run_federated(
-                num_rounds=req.num_rounds, num_clients=req.num_clients,
-                enable_dp=req.enable_dp, epsilon=req.epsilon,
-                local_epochs=req.local_epochs, max_samples=req.max_samples,
-            )
+            run_federated(**req.model_dump())
         except Exception:  # run_federated already set RUN to error; just log
             log.exception("federated run failed")
 
     threading.Thread(target=_target, name="fed-run", daemon=True).start()
     log.info("started run: %s", req.model_dump())
-    return {"message": "federated run started", "config": req.model_dump(),
-            "status": RUN.snapshot()}
+    return {"message": "Federated run started"}
 
 
 @app.get("/api/federated/status")
 def status():
-    """Current server round and run status."""
-    return RUN.snapshot()
+    """Same payload the WebSocket streams."""
+    return _state()
+
+
+@app.get("/api/explain")
+def explain():
+    """SHAP attributions for flows the latest global model flags in the test split."""
+    if not (DEFAULT_MODEL.exists() and DEFAULT_TEST.exists()):
+        return _error(404, "No trained global model yet. Launch a federated run first.")
+    return _explanations(DEFAULT_MODEL.stat().st_mtime_ns)
+
+
+@lru_cache(maxsize=1)
+def _explanations(model_version: int) -> List[Dict[str, Any]]:
+    """Cached until a new round rewrites the model file."""
+    test = torch.load(DEFAULT_TEST, weights_only=True)
+    summary = json.loads(PHASE1_SUMMARY.read_text())
+    return explain_flagged(
+        load_model(DEFAULT_MODEL), test["X"], test["y_multi"],
+        joblib.load(PROCESSED / "scaler.pkl"),
+        json.loads((PROCESSED / "feature_names.json").read_text()),
+        {int(k): v for k, v in summary["class_mapping"].items()},
+    )
 
 
 @app.websocket("/ws/federated")
 async def ws_federated(ws: WebSocket):
-    """Stream one JSON event per completed round; close when the run ends."""
+    """Send the full state on connect and again whenever it changes."""
     await ws.accept()
-    sent = 0
+    closed = asyncio.create_task(ws.receive())  # clients never send, so this only ends on close
+    last = None
     try:
-        while True:
-            for event in RUN.events_since(sent):
-                await ws.send_json(event)
-                sent += 1
-            snap = RUN.snapshot()
-            if snap["status"] in ("finished", "error") and sent >= RUN.event_count():
-                await ws.send_json({"event": "run_complete", "status": snap["status"],
-                                    "error": snap["error"]})
-                break
-            await asyncio.sleep(0.5)  # poll cadence; per-round latency is invisible to a UI
-    except WebSocketDisconnect:
-        log.info("websocket client disconnected")
+        while not closed.done():
+            state = _state()
+            if state != last:
+                await ws.send_json(state)
+                last = state
+            await asyncio.wait({closed}, timeout=0.5)
+    except (WebSocketDisconnect, RuntimeError):  # socket went away mid-send
+        pass
+    finally:
+        closed.cancel()
 
 
 if __name__ == "__main__":

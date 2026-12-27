@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import socket
 import sys
 import threading
@@ -22,12 +23,14 @@ from pathlib import Path
 from typing import List, Optional
 
 import flwr as fl
+import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from backend.federated.client import DEFAULT_CLIENTS_DIR, make_client  # noqa: E402
-from backend.federated.server import DEFAULT_ADDRESS, DEFAULT_HISTORY, run_server  # noqa: E402
+from backend.federated.client import DEFAULT_CLIENTS_DIR, load_partition, make_client  # noqa: E402
+from backend.federated.server import (  # noqa: E402
+    DEFAULT_ADDRESS, DEFAULT_HISTORY, DEFAULT_MODEL, DEFAULT_TEST, run_server)
 from backend.federated.state import RUN  # noqa: E402
 
 logging.basicConfig(level=logging.INFO,
@@ -63,68 +66,76 @@ def _wait_port(host: str, port: int, timeout: float = 30.0) -> bool:
     return False
 
 
-def run_federated(
-    num_rounds: int = 10,
-    num_clients: int = 3,
-    enable_dp: bool = False,
-    epsilon: float = 1.0,
-    *,
-    local_epochs: int = 1,
-    host: str = DEFAULT_ADDRESS,
-    clients_dir: Path = DEFAULT_CLIENTS_DIR,
-    history_path: Path = DEFAULT_HISTORY,
-    max_samples: Optional[int] = None,
-) -> None:
+def available_clients(clients_dir: Path = DEFAULT_CLIENTS_DIR) -> int:
+    """How many consecutive client partitions (client_1.pt, client_2.pt, ...) exist."""
+    n = 0
+    while (Path(clients_dir) / f"client_{n + 1}.pt").exists():
+        n += 1
+    return n
+
+
+def run_federated(num_rounds: int = 10, num_clients: int = 3, enable_dp: bool = False,
+                  epsilon: float = 1.0, **kwargs) -> None:
     """Run one full federated session and block until it completes.
 
-    Manages ``RUN`` status (running -> finished/error) so the FastAPI gateway can
-    report progress. Raises on missing partitions or a failed server/clients.
+    The caller claims ``RUN`` first (``RUN.start``); whatever happens here, ``RUN``
+    ends as finished or error, so the dashboard never waits on a dead run.
     """
-    missing = [i for i in range(1, num_clients + 1)
-               if not (Path(clients_dir) / f"client_{i}.pt").exists()]
-    if missing:
-        raise FileNotFoundError(
-            f"missing partitions client_{missing}.pt in {clients_dir} — run phase1_pipeline.py first")
+    try:
+        _run(num_rounds, num_clients, enable_dp, epsilon, **kwargs)
+    except Exception as e:
+        RUN.finish("error", str(e))
+        raise
+    RUN.finish("finished")
 
-    RUN.start(num_rounds)
-    hostname, port = host.rsplit(":", 1)
+
+def _run(num_rounds: int, num_clients: int, enable_dp: bool, epsilon: float, *,
+         local_epochs: int = 1, host: str = DEFAULT_ADDRESS,
+         clients_dir: Path = DEFAULT_CLIENTS_DIR, test_path: Path = DEFAULT_TEST,
+         history_path: Path = DEFAULT_HISTORY, model_path: Path = DEFAULT_MODEL,
+         max_samples: Optional[int] = None) -> None:
+    ready = available_clients(clients_dir)
+    if num_clients > ready or not Path(test_path).exists():
+        raise FileNotFoundError(f"{num_clients} client partitions and a test split are needed, "
+                                f"found {ready} partitions - run phase1_pipeline.py first")
     log.info("Phase 2 start | rounds=%d clients=%d dp=%s eps=%s epochs=%d",
              num_rounds, num_clients, enable_dp, epsilon, local_epochs)
 
+    # Clients train side by side, so share the physical cores between them.
+    torch.set_num_threads(max(1, (os.cpu_count() or 2) // 2 // num_clients))
+
+    # Load everything before the server exists: once up, it waits for all clients, so
+    # a client that failed to build would hang the run.
+    test_data = load_partition(test_path)
+    clients = [make_client(str(i), clients_dir, num_rounds=num_rounds, local_epochs=local_epochs,
+                           enable_dp=enable_dp, epsilon=epsilon, max_samples=max_samples)
+               for i in range(1, num_clients + 1)]
+
     server = _Worker(
-        lambda: run_server(num_rounds, num_clients, host=host,
-                           local_epochs=local_epochs, history_path=history_path),
+        lambda: run_server(num_rounds, num_clients, host=host, test_data=test_data,
+                           history_path=history_path, model_path=model_path),
         name="flower-server",
     )
     server.start()
-
+    hostname, port = host.rsplit(":", 1)
     if not _wait_port(hostname, int(port)):
-        RUN.finish("error", "server failed to bind")
-        raise RuntimeError(f"Flower server did not come up on {host}")
+        raise RuntimeError(f"Flower server did not come up on {host}") from server.exc
 
-    def make_worker(cid: int) -> _Worker:
-        def _run():
-            client = make_client(
-                str(cid), clients_dir,
-                local_epochs=local_epochs, enable_dp=enable_dp, epsilon=epsilon,
-                max_samples=max_samples,
-            )
-            fl.client.start_client(server_address=host, client=client.to_client())
-        return _Worker(_run, name=f"flower-client-{cid}")
-
-    clients: List[_Worker] = [make_worker(i) for i in range(1, num_clients + 1)]
-    for c in clients:
-        c.start()
-    for c in clients:
-        c.join()
+    workers: List[_Worker] = [
+        _Worker(lambda c=c: fl.client.start_client(server_address=host, client=c.to_client(),
+                                                   max_wait_time=30),
+                name=f"flower-client-{i}")
+        for i, c in enumerate(clients, start=1)]
+    for w in workers:
+        w.start()
+    for w in workers:
+        w.join()
     server.join(timeout=60)
 
-    errs = [w.exc for w in (*clients, server) if w.exc]
+    # Server first: when it dies, the clients' connection errors are only a symptom.
+    errs = [w.exc for w in (server, *workers) if w.exc]
     if errs:
-        RUN.finish("error", "; ".join(str(e) for e in errs))
         raise RuntimeError(f"federated run failed: {errs[0]}") from errs[0]
-
-    RUN.finish("finished")
     log.info("Phase 2 complete | history -> %s", history_path)
 
 
@@ -137,6 +148,8 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument("--epsilon", type=float, default=1.0)
     p.add_argument("--limit", type=int, default=None, help="cap rows/client (smoke test)")
     p.add_argument("--host", default=DEFAULT_ADDRESS)
+    p.add_argument("--history", type=Path, default=DEFAULT_HISTORY)
+    p.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     return p.parse_args()
 
 
@@ -146,10 +159,11 @@ def main() -> None:
     except Exception:
         pass
     a = _parse_args()
+    RUN.start(a.rounds, a.epsilon if a.enable_dp else None)
     run_federated(
         num_rounds=a.rounds, num_clients=a.clients, enable_dp=a.enable_dp,
         epsilon=a.epsilon, local_epochs=a.local_epochs, host=a.host,
-        max_samples=a.limit,
+        max_samples=a.limit, history_path=a.history, model_path=a.model,
     )
 
 

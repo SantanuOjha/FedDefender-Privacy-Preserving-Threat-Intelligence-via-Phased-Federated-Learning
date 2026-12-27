@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ScanSearch } from "lucide-react";
+import { Loader2, ScanSearch } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,27 +32,32 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
-import { SAMPLE_FLAGGED_LOGS, type FlaggedLog } from "@/lib/sample-flags";
+import { getFlaggedFlows, type FlaggedFlow } from "@/lib/api";
 
-const MALICIOUS = "#f43f5e"; // pushes toward "malicious"
+const ATTACK = "#f43f5e"; // pushes toward "attack"
 const BENIGN = "#2dd4bf"; // pushes toward "benign"
 
-function AttributionChart({ log }: { log: FlaggedLog }) {
-  // Largest-magnitude drivers first — that's what an analyst reads top-down.
-  const data = [...log.attributions].sort((a, b) => Math.abs(b.shap) - Math.abs(a.shap));
+const signed = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(2)}`;
+
+function AttributionChart({ flow }: { flow: FlaggedFlow }) {
+  // The gateway already sorts by magnitude: that's what an analyst reads top-down.
+  const data = flow.attributions;
+  const low = Math.min(0, ...data.map((d) => d.shap));
+  const high = Math.max(0, ...data.map((d) => d.shap));
+  // Negative bars carry their label on the left, so leave it room beside the names.
+  const pad = low < 0 ? (high - low) * 0.25 : 0;
   return (
     <ResponsiveContainer width="100%" height={data.length * 34 + 24}>
       <BarChart
         data={data}
         layout="vertical"
-        margin={{ top: 4, right: 40, left: 8, bottom: 4 }}
+        margin={{ top: 4, right: 44, left: 8, bottom: 4 }}
       >
-        <XAxis type="number" hide domain={["dataMin", "dataMax"]} />
+        <XAxis type="number" hide domain={[low - pad, high]} />
         <YAxis
           type="category"
           dataKey="feature"
-          width={150}
+          width={160}
           tick={{ fontSize: 11, fill: "oklch(0.704 0.04 256.788)" }}
           tickLine={false}
           axisLine={false}
@@ -65,20 +70,21 @@ function AttributionChart({ log }: { log: FlaggedLog }) {
             borderRadius: 8,
             fontSize: 12,
           }}
+          itemStyle={{ color: "oklch(0.929 0.013 255.508)" }}
           formatter={(v: number, _n, item) => [
-            `${v > 0 ? "+" : ""}${v.toFixed(2)} · ${item?.payload?.value}`,
+            `${signed(v)} (flow value ${item?.payload?.value?.toLocaleString()})`,
             "SHAP",
           ]}
         />
         <ReferenceLine x={0} stroke="oklch(1 0 0 / 25%)" />
-        <Bar dataKey="shap" radius={3}>
-          {data.map((d, i) => (
-            <Cell key={i} fill={d.shap >= 0 ? MALICIOUS : BENIGN} />
+        <Bar dataKey="shap" radius={3} isAnimationActive={false}>
+          {data.map((d) => (
+            <Cell key={d.feature} fill={d.shap >= 0 ? ATTACK : BENIGN} />
           ))}
           <LabelList
             dataKey="shap"
             position="right"
-            formatter={(v: number) => (v > 0 ? `+${v.toFixed(2)}` : v.toFixed(2))}
+            formatter={signed}
             style={{ fontSize: 10, fill: "oklch(0.704 0.04 256.788)" }}
           />
         </Bar>
@@ -87,80 +93,100 @@ function AttributionChart({ log }: { log: FlaggedLog }) {
   );
 }
 
-export function XaiDrawer({ logs = SAMPLE_FLAGGED_LOGS }: { logs?: FlaggedLog[] }) {
-  const [selectedId, setSelectedId] = React.useState(logs[0]?.id);
-  const selected = logs.find((l) => l.id === selectedId) ?? logs[0];
+export function XaiDrawer() {
+  const [flows, setFlows] = React.useState<FlaggedFlow[] | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const selected = flows?.find((f) => f.id === selectedId) ?? flows?.[0];
+
+  // Refetch on every open: the global model changes each round.
+  const load = (open: boolean) => {
+    if (!open) return;
+    setFlows(null);
+    setError(null);
+    getFlaggedFlows().then(setFlows, (e: Error) => setError(e.message));
+  };
 
   return (
-    <Sheet>
+    <Sheet onOpenChange={load}>
       <SheetTrigger asChild>
         <Button variant="outline" size="sm">
           <ScanSearch />
-          Inspect Flagged Logs
-          <Badge variant="destructive" className="ml-1">
-            {logs.length}
-          </Badge>
+          Inspect Flagged Traffic
         </Button>
       </SheetTrigger>
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto sm:max-w-xl">
         <SheetHeader>
           <SheetTitle>SHAP Diagnostics</SheetTitle>
           <SheetDescription>
-            Feature attribution for flows the global model flagged. Red drivers push
-            toward <span className="text-rose-400">malicious</span>, teal toward{" "}
+            One test flow per traffic type that the latest global model flagged, false alarms
+            included. Red bars pushed the model toward{" "}
+            <span className="text-rose-400">attack</span>, teal toward{" "}
             <span className="text-teal-400">benign</span>.
           </SheetDescription>
         </SheetHeader>
 
-        <div className="px-4 pb-2">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Flow</TableHead>
-                <TableHead>Attack</TableHead>
-                <TableHead className="text-right">Conf.</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {logs.map((log) => (
-                <TableRow
-                  key={log.id}
-                  onClick={() => setSelectedId(log.id)}
-                  data-state={log.id === selected?.id ? "selected" : undefined}
-                  className="cursor-pointer"
-                >
-                  <TableCell className="font-mono text-xs">
-                    <div>{log.srcIp}</div>
-                    <div className="text-muted-foreground">
-                      :{log.dstPort} · {log.id}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={log.prediction === "malicious" ? "destructive" : "secondary"}
-                    >
-                      {log.attackType}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-xs">
-                    {(log.confidence * 100).toFixed(1)}%
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        {!flows && !error && (
+          <p className="text-muted-foreground flex items-center gap-2 px-4 py-6 text-sm">
+            <Loader2 className="size-4 animate-spin" /> Computing SHAP values…
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="px-4 py-6 text-sm text-rose-400">
+            {error}
+          </p>
+        )}
+        {flows?.length === 0 && (
+          <p className="text-muted-foreground px-4 py-6 text-sm">
+            The latest model flagged nothing in the test split.
+          </p>
+        )}
 
         {selected && (
-          <div className="border-t px-4 pt-4 pb-6">
-            <div className="mb-3 flex items-baseline justify-between">
-              <h3 className="text-sm font-semibold">
-                Attribution · <span className="font-mono">{selected.id}</span>
+          <>
+            <div className="border-b px-4 pb-4">
+              <h3 className="mb-3 text-sm font-semibold">
+                Why <span className="font-mono">{selected.id}</span> was flagged
               </h3>
-              <span className="text-muted-foreground text-xs">{selected.timestamp}</span>
+              <AttributionChart flow={selected} />
             </div>
-            <AttributionChart log={selected} />
-          </div>
+            <div className="px-4 pt-2 pb-6">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Flow</TableHead>
+                    <TableHead>Actually was</TableHead>
+                    <TableHead className="text-right">P(attack)</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {flows!.map((f) => (
+                    <TableRow
+                      key={f.id}
+                      onClick={() => setSelectedId(f.id)}
+                      data-state={f === selected ? "selected" : undefined}
+                      className="cursor-pointer"
+                    >
+                      <TableCell className="font-mono text-xs">
+                        <button type="button" aria-pressed={f === selected} className="text-left">
+                          {f.id}
+                          <span className="text-muted-foreground block">port {f.dst_port}</span>
+                        </button>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={f.false_alarm ? "secondary" : "destructive"}>
+                          {f.false_alarm ? "Benign (false alarm)" : f.label}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-xs">
+                        {(f.confidence * 100).toFixed(1)}%
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </>
         )}
       </SheetContent>
     </Sheet>

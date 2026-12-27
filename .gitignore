@@ -9,8 +9,8 @@ __pycache__/
 .venv/
 venv/
 
-# Run outputs, rewritten every round
-models/global_model.pth
+# Model weights and run outputs
+models/*.pth
 models/*.tmp
 logs/federated_history.json
 

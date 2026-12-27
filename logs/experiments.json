@@ -1,0 +1,617 @@
+{
+  "rounds": 10,
+  "results": [
+    {
+      "name": "centralized baseline",
+      "accuracy": 0.9733,
+      "precision": 0.8626,
+      "recall": 0.9959,
+      "f1": 0.9245
+    },
+    {
+      "name": "federated",
+      "epsilon": null,
+      "epsilon_spent": null,
+      "accuracy": 0.9753,
+      "precision": 0.8895,
+      "recall": 0.9696,
+      "f1": 0.9279,
+      "history": [
+        {
+          "round": 1,
+          "loss": 0.1031,
+          "accuracy": 0.9594,
+          "precision": 0.8369,
+          "recall": 0.9349,
+          "f1_score": 0.8832,
+          "epsilon_spent": null,
+          "active_clients": 3,
+          "timestamp": 1798368545.5625916
+        },
+        {
+          "round": 2,
+          "loss": 0.0829,
+          "accuracy": 0.9652,
+          "precision": 0.8499,
+          "recall": 0.9572,
+          "f1_score": 0.9004,
+          "epsilon_spent": null,
+          "active_clients": 3,
+          "timestamp": 1798368557.622525
+        },
+        {
+          "round": 3,
+          "loss": 0.0713,
+          "accuracy": 0.9671,
+          "precision": 0.8584,
+          "recall": 0.9575,
+          "f1_score": 0.9053,
+          "epsilon_spent": null,
+          "active_clients": 3,
+          "timestamp": 1798368568.0098884
+        },
+        {
+          "round": 4,
+          "loss": 0.0665,
+          "accuracy": 0.9682,
+          "precision": 0.8546,
+          "recall": 0.9717,
+          "f1_score": 0.9094,
+          "epsilon_spent": null,
+          "active_clients": 3,
+          "timestamp": 1798368578.1953354
+        },
+        {
+          "round": 5,
+          "loss": 0.0637,
+          "accuracy": 0.969,
+          "precision": 0.8567,
+          "recall": 0.9739,
+          "f1_score": 0.9116,
+          "epsilon_spent": null,
+          "active_clients": 3,
+          "timestamp": 1798368588.6293259
+        },
+        {
+          "round": 6,
+          "loss": 0.0673,
+          "accuracy": 0.969,
+          "precision": 0.8572,
+          "recall": 0.9737,
+          "f1_score": 0.9117,
+          "epsilon_spent": null,
+          "active_clients": 3,
+          "timestamp": 1798368597.1146228
+        },
+        {
+          "round": 7,
+          "loss": 0.0663,
+          "accuracy": 0.9688,
+          "precision": 0.8569,
+          "recall": 0.9724,
+          "f1_score": 0.911,
+          "epsilon_spent": null,
+          "active_clients": 3,
+          "timestamp": 1798368605.8212893
+        },
+        {
+          "round": 8,
+          "loss": 0.0595,
+          "accuracy": 0.9709,
+          "precision": 0.8617,
+          "recall": 0.9802,
+          "f1_score": 0.9171,
+          "epsilon_spent": null,
+          "active_clients": 3,
+          "timestamp": 1798368619.4457107
+        },
+        {
+          "round": 9,
+          "loss": 0.0602,
+          "accuracy": 0.9711,
+          "precision": 0.8617,
+          "recall": 0.9815,
+          "f1_score": 0.9177,
+          "epsilon_spent": null,
+          "active_clients": 3,
+          "timestamp": 1798368629.446317
+        },
+        {
+          "round": 10,
+          "loss": 0.0522,
+          "accuracy": 0.9753,
+          "precision": 0.8895,
+          "recall": 0.9696,
+          "f1_score": 0.9279,
+          "epsilon_spent": null,
+          "active_clients": 3,
+          "timestamp": 1798368639.4650161
+        }
+      ]
+    },
+    {
+      "name": "federated, eps=0.5",
+      "epsilon": 0.5,
+      "epsilon_spent": 0.4958,
+      "accuracy": 0.9658,
+      "precision": 0.9188,
+      "recall": 0.8681,
+      "f1": 0.8928,
+      "history": [
+        {
+          "round": 1,
+          "loss": 0.1896,
+          "accuracy": 0.9495,
+          "precision": 0.8955,
+          "recall": 0.7837,
+          "f1_score": 0.8359,
+          "epsilon_spent": 0.3211,
+          "active_clients": 3,
+          "timestamp": 1798368602.5106087
+        },
+        {
+          "round": 2,
+          "loss": 0.2318,
+          "accuracy": 0.9567,
+          "precision": 0.8794,
+          "recall": 0.8536,
+          "f1_score": 0.8663,
+          "epsilon_spent": 0.34,
+          "active_clients": 3,
+          "timestamp": 1798368664.5432255
+        },
+        {
+          "round": 3,
+          "loss": 0.227,
+          "accuracy": 0.9584,
+          "precision": 0.8831,
+          "recall": 0.8604,
+          "f1_score": 0.8716,
+          "epsilon_spent": 0.3589,
+          "active_clients": 3,
+          "timestamp": 1798368769.0164027
+        },
+        {
+          "round": 4,
+          "loss": 0.2052,
+          "accuracy": 0.9603,
+          "precision": 0.8872,
+          "recall": 0.8684,
+          "f1_score": 0.8777,
+          "epsilon_spent": 0.3779,
+          "active_clients": 3,
+          "timestamp": 1798368873.2752795
+        },
+        {
+          "round": 5,
+          "loss": 0.1845,
+          "accuracy": 0.9604,
+          "precision": 0.8902,
+          "recall": 0.8656,
+          "f1_score": 0.8777,
+          "epsilon_spent": 0.3968,
+          "active_clients": 3,
+          "timestamp": 1798368976.4448228
+        },
+        {
+          "round": 6,
+          "loss": 0.1818,
+          "accuracy": 0.9615,
+          "precision": 0.895,
+          "recall": 0.8675,
+          "f1_score": 0.881,
+          "epsilon_spent": 0.4157,
+          "active_clients": 3,
+          "timestamp": 1798369080.1807992
+        },
+        {
+          "round": 7,
+          "loss": 0.1827,
+          "accuracy": 0.9619,
+          "precision": 0.8969,
+          "recall": 0.8676,
+          "f1_score": 0.882,
+          "epsilon_spent": 0.4347,
+          "active_clients": 3,
+          "timestamp": 1798369184.8187757
+        },
+        {
+          "round": 8,
+          "loss": 0.1725,
+          "accuracy": 0.9631,
+          "precision": 0.899,
+          "recall": 0.8731,
+          "f1_score": 0.8858,
+          "epsilon_spent": 0.4536,
+          "active_clients": 3,
+          "timestamp": 1798369288.9418745
+        },
+        {
+          "round": 9,
+          "loss": 0.1753,
+          "accuracy": 0.9638,
+          "precision": 0.9017,
+          "recall": 0.8749,
+          "f1_score": 0.8881,
+          "epsilon_spent": 0.4725,
+          "active_clients": 3,
+          "timestamp": 1798369392.7343574
+        },
+        {
+          "round": 10,
+          "loss": 0.1542,
+          "accuracy": 0.9658,
+          "precision": 0.9188,
+          "recall": 0.8681,
+          "f1_score": 0.8928,
+          "epsilon_spent": 0.4958,
+          "active_clients": 3,
+          "timestamp": 1798369496.0949974
+        }
+      ]
+    },
+    {
+      "name": "federated, eps=1",
+      "epsilon": 1,
+      "epsilon_spent": 0.9974,
+      "accuracy": 0.9675,
+      "precision": 0.9066,
+      "recall": 0.8939,
+      "f1": 0.9002,
+      "history": [
+        {
+          "round": 1,
+          "loss": 0.2228,
+          "accuracy": 0.9439,
+          "precision": 0.9729,
+          "recall": 0.6768,
+          "f1_score": 0.7983,
+          "epsilon_spent": 0.7517,
+          "active_clients": 3,
+          "timestamp": 1798368771.0134587
+        },
+        {
+          "round": 2,
+          "loss": 0.2076,
+          "accuracy": 0.958,
+          "precision": 0.8838,
+          "recall": 0.8564,
+          "f1_score": 0.8699,
+          "epsilon_spent": 0.779,
+          "active_clients": 3,
+          "timestamp": 1798368875.765737
+        },
+        {
+          "round": 3,
+          "loss": 0.1921,
+          "accuracy": 0.9599,
+          "precision": 0.8889,
+          "recall": 0.8636,
+          "f1_score": 0.8761,
+          "epsilon_spent": 0.8063,
+          "active_clients": 3,
+          "timestamp": 1798368979.253782
+        },
+        {
+          "round": 4,
+          "loss": 0.1691,
+          "accuracy": 0.9632,
+          "precision": 0.8976,
+          "recall": 0.8758,
+          "f1_score": 0.8866,
+          "epsilon_spent": 0.8336,
+          "active_clients": 3,
+          "timestamp": 1798369084.7981167
+        },
+        {
+          "round": 5,
+          "loss": 0.1708,
+          "accuracy": 0.9644,
+          "precision": 0.9026,
+          "recall": 0.8779,
+          "f1_score": 0.8901,
+          "epsilon_spent": 0.8609,
+          "active_clients": 3,
+          "timestamp": 1798369189.4721367
+        },
+        {
+          "round": 6,
+          "loss": 0.1622,
+          "accuracy": 0.9652,
+          "precision": 0.9016,
+          "recall": 0.8848,
+          "f1_score": 0.8931,
+          "epsilon_spent": 0.8882,
+          "active_clients": 3,
+          "timestamp": 1798369293.4206553
+        },
+        {
+          "round": 7,
+          "loss": 0.1615,
+          "accuracy": 0.9671,
+          "precision": 0.9056,
+          "recall": 0.8924,
+          "f1_score": 0.899,
+          "epsilon_spent": 0.9155,
+          "active_clients": 3,
+          "timestamp": 1798369397.651379
+        },
+        {
+          "round": 8,
+          "loss": 0.1551,
+          "accuracy": 0.9667,
+          "precision": 0.9054,
+          "recall": 0.8903,
+          "f1_score": 0.8978,
+          "epsilon_spent": 0.9428,
+          "active_clients": 3,
+          "timestamp": 1798369497.9037707
+        },
+        {
+          "round": 9,
+          "loss": 0.1576,
+          "accuracy": 0.9676,
+          "precision": 0.9055,
+          "recall": 0.8961,
+          "f1_score": 0.9008,
+          "epsilon_spent": 0.9701,
+          "active_clients": 3,
+          "timestamp": 1798369586.212172
+        },
+        {
+          "round": 10,
+          "loss": 0.1641,
+          "accuracy": 0.9675,
+          "precision": 0.9066,
+          "recall": 0.8939,
+          "f1_score": 0.9002,
+          "epsilon_spent": 0.9974,
+          "active_clients": 3,
+          "timestamp": 1798369689.963542
+        }
+      ]
+    },
+    {
+      "name": "federated, eps=2",
+      "epsilon": 2,
+      "epsilon_spent": 1.9997,
+      "accuracy": 0.9716,
+      "precision": 0.9283,
+      "recall": 0.8959,
+      "f1": 0.9118,
+      "history": [
+        {
+          "round": 1,
+          "loss": 0.1979,
+          "accuracy": 0.9513,
+          "precision": 0.9851,
+          "recall": 0.7142,
+          "f1_score": 0.8281,
+          "epsilon_spent": 1.5637,
+          "active_clients": 3,
+          "timestamp": 1798369634.503698
+        },
+        {
+          "round": 2,
+          "loss": 0.1858,
+          "accuracy": 0.9603,
+          "precision": 0.8918,
+          "recall": 0.863,
+          "f1_score": 0.8772,
+          "epsilon_spent": 1.6343,
+          "active_clients": 3,
+          "timestamp": 1798369711.3156497
+        },
+        {
+          "round": 3,
+          "loss": 0.1754,
+          "accuracy": 0.9609,
+          "precision": 0.9264,
+          "recall": 0.8274,
+          "f1_score": 0.8741,
+          "epsilon_spent": 1.6915,
+          "active_clients": 3,
+          "timestamp": 1798369811.613501
+        },
+        {
+          "round": 4,
+          "loss": 0.1689,
+          "accuracy": 0.9645,
+          "precision": 0.9609,
+          "recall": 0.8173,
+          "f1_score": 0.8833,
+          "epsilon_spent": 1.741,
+          "active_clients": 3,
+          "timestamp": 1798369914.5043848
+        },
+        {
+          "round": 5,
+          "loss": 0.1484,
+          "accuracy": 0.9673,
+          "precision": 0.9543,
+          "recall": 0.8409,
+          "f1_score": 0.8941,
+          "epsilon_spent": 1.7887,
+          "active_clients": 3,
+          "timestamp": 1798370017.9568338
+        },
+        {
+          "round": 6,
+          "loss": 0.1456,
+          "accuracy": 0.9689,
+          "precision": 0.9303,
+          "recall": 0.8763,
+          "f1_score": 0.9025,
+          "epsilon_spent": 1.833,
+          "active_clients": 3,
+          "timestamp": 1798370122.3411677
+        },
+        {
+          "round": 7,
+          "loss": 0.1476,
+          "accuracy": 0.9683,
+          "precision": 0.9186,
+          "recall": 0.8856,
+          "f1_score": 0.9018,
+          "epsilon_spent": 1.8773,
+          "active_clients": 3,
+          "timestamp": 1798370226.009658
+        },
+        {
+          "round": 8,
+          "loss": 0.1408,
+          "accuracy": 0.9712,
+          "precision": 0.944,
+          "recall": 0.8767,
+          "f1_score": 0.9091,
+          "epsilon_spent": 1.9182,
+          "active_clients": 3,
+          "timestamp": 1798370328.6823964
+        },
+        {
+          "round": 9,
+          "loss": 0.1404,
+          "accuracy": 0.972,
+          "precision": 0.9481,
+          "recall": 0.8774,
+          "f1_score": 0.9114,
+          "epsilon_spent": 1.9589,
+          "active_clients": 3,
+          "timestamp": 1798370430.4483225
+        },
+        {
+          "round": 10,
+          "loss": 0.1427,
+          "accuracy": 0.9716,
+          "precision": 0.9283,
+          "recall": 0.8959,
+          "f1_score": 0.9118,
+          "epsilon_spent": 1.9997,
+          "active_clients": 3,
+          "timestamp": 1798370531.1340413
+        }
+      ]
+    },
+    {
+      "name": "federated, eps=5",
+      "epsilon": 5,
+      "epsilon_spent": 4.9948,
+      "accuracy": 0.9723,
+      "precision": 0.93,
+      "recall": 0.8989,
+      "f1": 0.9142,
+      "history": [
+        {
+          "round": 1,
+          "loss": 0.1597,
+          "accuracy": 0.9538,
+          "precision": 0.8972,
+          "recall": 0.8114,
+          "f1_score": 0.8522,
+          "epsilon_spent": 3.5548,
+          "active_clients": 3,
+          "timestamp": 1798369821.9229665
+        },
+        {
+          "round": 2,
+          "loss": 0.1785,
+          "accuracy": 0.9615,
+          "precision": 0.8925,
+          "recall": 0.8704,
+          "f1_score": 0.8813,
+          "epsilon_spent": 3.8168,
+          "active_clients": 3,
+          "timestamp": 1798369927.7924726
+        },
+        {
+          "round": 3,
+          "loss": 0.1634,
+          "accuracy": 0.9627,
+          "precision": 0.9039,
+          "recall": 0.8644,
+          "f1_score": 0.8837,
+          "epsilon_spent": 4.0202,
+          "active_clients": 3,
+          "timestamp": 1798370031.2357779
+        },
+        {
+          "round": 4,
+          "loss": 0.1504,
+          "accuracy": 0.9668,
+          "precision": 0.9043,
+          "recall": 0.8919,
+          "f1_score": 0.898,
+          "epsilon_spent": 4.1983,
+          "active_clients": 3,
+          "timestamp": 1798370133.4286072
+        },
+        {
+          "round": 5,
+          "loss": 0.1451,
+          "accuracy": 0.9676,
+          "precision": 0.9066,
+          "recall": 0.895,
+          "f1_score": 0.9008,
+          "epsilon_spent": 4.3486,
+          "active_clients": 3,
+          "timestamp": 1798370237.8064885
+        },
+        {
+          "round": 6,
+          "loss": 0.1373,
+          "accuracy": 0.9696,
+          "precision": 0.9229,
+          "recall": 0.889,
+          "f1_score": 0.9056,
+          "epsilon_spent": 4.4967,
+          "active_clients": 3,
+          "timestamp": 1798370340.1209266
+        },
+        {
+          "round": 7,
+          "loss": 0.1421,
+          "accuracy": 0.9692,
+          "precision": 0.9098,
+          "recall": 0.9017,
+          "f1_score": 0.9057,
+          "epsilon_spent": 4.6258,
+          "active_clients": 3,
+          "timestamp": 1798370441.3865318
+        },
+        {
+          "round": 8,
+          "loss": 0.1492,
+          "accuracy": 0.9695,
+          "precision": 0.9172,
+          "recall": 0.8951,
+          "f1_score": 0.906,
+          "epsilon_spent": 4.7549,
+          "active_clients": 3,
+          "timestamp": 1798370535.035681
+        },
+        {
+          "round": 9,
+          "loss": 0.1567,
+          "accuracy": 0.9702,
+          "precision": 0.9194,
+          "recall": 0.8973,
+          "f1_score": 0.9082,
+          "epsilon_spent": 4.8774,
+          "active_clients": 3,
+          "timestamp": 1798370586.6638052
+        },
+        {
+          "round": 10,
+          "loss": 0.1482,
+          "accuracy": 0.9723,
+          "precision": 0.93,
+          "recall": 0.8989,
+          "f1_score": 0.9142,
+          "epsilon_spent": 4.9948,
+          "active_clients": 3,
+          "timestamp": 1798370637.7551332
+        }
+      ]
+    }
+  ]
+}

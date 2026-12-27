@@ -9,6 +9,10 @@ __pycache__/
 .venv/
 venv/
 
-# Keep small tracked artifacts: models/*.pth and logs/*.json are intentionally NOT ignored.
+# Run outputs, rewritten every round
+models/global_model.pth
+models/*.tmp
+logs/federated_history.json
+
 .claude/
 CLAUDE.md

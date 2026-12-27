@@ -1,4 +1,4 @@
-# Phase 1 (core ML). Later phases append: shap (Phase 3).
+# Phase 1 (core ML)
 torch
 scikit-learn
 numpy
@@ -9,3 +9,10 @@ flwr>=1.12
 fastapi
 uvicorn
 websockets
+
+# Phase 3 (privacy + explainability)
+opacus>=1.6
+shap
+
+# Tests
+pytest

@@ -3,7 +3,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* shadcn/ui design tokens (slate base) mapped into Tailwind v4's theme. */
+/* shadcn/ui design tokens mapped into Tailwind v4's theme. */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -24,72 +24,120 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --font-sans: var(--font-geist-sans);
+  --color-ink: var(--ink);
+  --color-green: var(--green);
+  --color-red: var(--red);
+  --color-caught: var(--caught);
+  --color-missed: var(--missed);
+  --font-sans: var(--font-manrope), sans-serif;
+  --font-display: "Neofolia", var(--font-manrope), sans-serif;
   --font-mono: var(--font-geist-mono);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) / 2);
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) * 2);
+  /* Line heights on the same 8px grid. */
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.5rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg--line-height: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-4xl--line-height: 2.5rem;
+  --text-5xl: 3.5rem;
+  --text-5xl--line-height: 4rem;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/*
+ * For large type only: below about 24px its letters are hard to tell apart.
+ * Falls back to Manrope when the file is missing (public/fonts is not in git).
+ */
+@font-face {
+  font-family: "Neofolia";
+  src: url("/fonts/neofolia.woff") format("woff");
+  font-display: swap;
+}
+
+/*
+ * Three brand colours in 60-30-10 proportions; every grey is the ink mixed with white.
+ *   60  ink    the page and its panels
+ *   30  green  the hero, and attacks caught
+ *   10  red    the New run panel, selection, and attacks missed
+ * Spacing is 8px and its multiples: use even Tailwind steps only (2, 4, 6, 8).
+ */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
+  --ink: #111314;
+  --green: #afd472;
+  --red: #a62c37;
+
+  color-scheme: light;
+  --radius: 0.5rem;
+  --background: color-mix(in srgb, var(--ink), white 93%);
+  --foreground: var(--ink);
+  --card: white;
+  --card-foreground: var(--ink);
+  --popover: white;
+  --popover-foreground: var(--ink);
+  --primary: var(--red);
+  --primary-foreground: white;
+  --secondary: color-mix(in srgb, var(--ink), white 92%);
+  --secondary-foreground: var(--ink);
+  --muted: color-mix(in srgb, var(--ink), white 92%);
+  --muted-foreground: color-mix(in srgb, var(--ink), white 30%);
+  --accent: color-mix(in srgb, var(--ink), white 86%);
+  --accent-foreground: var(--ink);
+  --destructive: var(--red);
+  --destructive-foreground: white;
+  --border: color-mix(in srgb, var(--ink), white 84%);
+  --input: color-mix(in srgb, var(--ink), white 72%);
+  --ring: var(--ink);
+  /* Green on white is too faint to read (1.7:1), so caught marks are ink here, as in the hero. */
+  --caught: var(--ink);
+  --missed: var(--red);
 }
 
+/* The default theme: see app/layout.tsx. */
 .dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
+  color-scheme: dark;
+  --background: var(--ink);
+  --foreground: color-mix(in srgb, var(--ink), white 93%);
+  --card: color-mix(in srgb, var(--ink), white 5%);
+  --card-foreground: var(--foreground);
+  --popover: color-mix(in srgb, var(--ink), white 9%);
+  --popover-foreground: var(--foreground);
+  --secondary: color-mix(in srgb, var(--ink), white 10%);
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in srgb, var(--ink), white 10%);
+  --muted-foreground: color-mix(in srgb, var(--ink), white 65%);
+  --accent: color-mix(in srgb, var(--ink), white 15%);
+  --accent-foreground: var(--foreground);
+  --border: color-mix(in srgb, var(--ink), white 16%);
+  --input: color-mix(in srgb, var(--ink), white 26%);
+  --ring: var(--green);
+  --caught: var(--green);
+  /* The pure red is 2.4:1 on a dark panel; this tint clears the 3:1 that marks need. */
+  --missed: color-mix(in srgb, var(--red), white 20%);
+}
+
+/* The accent panel, in both themes. Controls inside it pick these up by themselves. */
+.on-red {
+  --foreground: white;
+  --card: var(--red);
+  --primary: white;
+  --primary-foreground: var(--ink);
+  --secondary: color-mix(in srgb, var(--red), var(--ink) 35%);
+  --secondary-foreground: white;
+  --muted: color-mix(in srgb, var(--red), var(--ink) 35%);
+  --muted-foreground: color-mix(in srgb, var(--red), white 85%);
+  --accent: color-mix(in srgb, var(--red), var(--ink) 50%);
+  --accent-foreground: white;
+  --border: var(--red);
+  --input: color-mix(in srgb, var(--red), var(--ink) 60%);
+  --ring: white;
+  --caught: var(--green);
+  --missed: white;
+  color: white;
 }
 
 @layer base {
@@ -97,8 +145,30 @@
     border-color: var(--border);
     outline-color: color-mix(in oklch, var(--ring) 50%, transparent);
   }
+  h2 {
+    @apply font-semibold;
+  }
+  html {
+    scrollbar-gutter: stable;
+  }
+  /* The gutter above already holds the space the open drawer would pad for. */
+  body[data-scroll-locked] {
+    margin-right: 0 !important;
+  }
   body {
     background-color: var(--background);
     color: var(--foreground);
+  }
+  ::selection {
+    background-color: var(--red);
+    color: white;
+  }
+}
+
+/* Less motion: the drawer fades instead of sliding. */
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="sheet-content"] {
+    --tw-enter-translate-x: 0 !important;
+    --tw-exit-translate-x: 0 !important;
   }
 }

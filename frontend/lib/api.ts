@@ -40,7 +40,22 @@ export interface GatewayState {
   /** Client partitions on disk, i.e. the most clients a run can use. */
   available_clients: number;
   /** Centralized Phase 1 scores on the same test split. */
-  baseline: { accuracy: number; f1: number } | null;
+  baseline: Scores | null;
+}
+
+export interface Scores {
+  accuracy: number;
+  precision: number;
+  recall: number;
+  f1: number;
+}
+
+/** One saved run from backend/run_experiments.py. The baseline has only a name and scores. */
+export interface SavedRun extends Scores {
+  name: string;
+  epsilon?: number | null;
+  epsilon_spent?: number | null;
+  history?: RoundEvent[];
 }
 
 /** POST /api/federated/start body (StartRequest in backend/main.py). */
@@ -89,5 +104,7 @@ export const startRun = (cfg: StartConfig) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(cfg),
   });
+
+export const getSavedRuns = () => request<SavedRun[]>("/api/results");
 
 export const getFlaggedFlows = () => request<FlaggedFlow[]>("/api/explain");

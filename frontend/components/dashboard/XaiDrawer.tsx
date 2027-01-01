@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Loader2, ScanSearch } from "lucide-react";
+import { ScanSearch } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,8 +34,8 @@ import {
 } from "@/components/ui/table";
 import { getFlaggedFlows, type FlaggedFlow } from "@/lib/api";
 
-const ATTACK = "#f43f5e"; // pushes toward "attack"
-const BENIGN = "#2dd4bf"; // pushes toward "benign"
+const ATTACK = "var(--missed)"; // pushes toward "attack"
+const BENIGN = "var(--caught)"; // pushes toward "benign"
 
 const signed = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(2)}`;
 
@@ -47,36 +47,37 @@ function AttributionChart({ flow }: { flow: FlaggedFlow }) {
   // Negative bars carry their label on the left, so leave it room beside the names.
   const pad = low < 0 ? (high - low) * 0.25 : 0;
   return (
-    <ResponsiveContainer width="100%" height={data.length * 34 + 24}>
+    <ResponsiveContainer width="100%" height={data.length * 32 + 24}>
       <BarChart
         data={data}
         layout="vertical"
-        margin={{ top: 4, right: 44, left: 8, bottom: 4 }}
+        margin={{ top: 8, right: 56, left: 8, bottom: 8 }}
       >
         <XAxis type="number" hide domain={[low - pad, high]} />
         <YAxis
           type="category"
           dataKey="feature"
           width={160}
-          tick={{ fontSize: 11, fill: "oklch(0.704 0.04 256.788)" }}
+          tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
           tickLine={false}
           axisLine={false}
         />
         <Tooltip
-          cursor={{ fill: "oklch(1 0 0 / 5%)" }}
+          cursor={{ fill: "var(--muted)" }}
           contentStyle={{
-            background: "oklch(0.208 0.042 265.755)",
-            border: "1px solid oklch(1 0 0 / 15%)",
+            background: "var(--popover)",
+            border: "1px solid var(--border)",
             borderRadius: 8,
-            fontSize: 12,
+            padding: 8,
+            fontSize: 13,
           }}
-          itemStyle={{ color: "oklch(0.929 0.013 255.508)" }}
+          itemStyle={{ color: "var(--popover-foreground)" }}
           formatter={(v: number, _n, item) => [
             `${signed(v)} (flow value ${item?.payload?.value?.toLocaleString()})`,
             "SHAP",
           ]}
         />
-        <ReferenceLine x={0} stroke="oklch(1 0 0 / 25%)" />
+        <ReferenceLine x={0} stroke="var(--input)" />
         <Bar dataKey="shap" radius={3} isAnimationActive={false}>
           {data.map((d) => (
             <Cell key={d.feature} fill={d.shap >= 0 ? ATTACK : BENIGN} />
@@ -85,7 +86,7 @@ function AttributionChart({ flow }: { flow: FlaggedFlow }) {
             dataKey="shap"
             position="right"
             formatter={signed}
-            style={{ fontSize: 10, fill: "oklch(0.704 0.04 256.788)" }}
+            style={{ fontSize: 12, fill: "var(--muted-foreground)" }}
           />
         </Bar>
       </BarChart>
@@ -93,7 +94,26 @@ function AttributionChart({ flow }: { flow: FlaggedFlow }) {
   );
 }
 
-export function XaiDrawer() {
+/** Same shape as the loaded panel, so nothing jumps when the values arrive. */
+function Placeholder() {
+  return (
+    <div className="flex flex-col gap-6 px-6 pb-6">
+      <p role="status" className="text-muted-foreground text-sm">
+        Working out the explanations. The first time can take about 20 seconds.
+      </p>
+      <div aria-hidden className="flex animate-pulse flex-col gap-4 motion-reduce:animate-none">
+        {[80, 62, 48, 40, 30, 24, 18, 12].map((w) => (
+          <div key={w} className="grid grid-cols-[9rem_1fr] gap-4">
+            <div className="bg-muted h-4 rounded" />
+            <div className="bg-muted h-4 rounded" style={{ width: `${w}%` }} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function XaiDrawer({ className }: { className?: string }) {
   const [flows, setFlows] = React.useState<FlaggedFlow[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
@@ -110,47 +130,42 @@ export function XaiDrawer() {
   return (
     <Sheet onOpenChange={load}>
       <SheetTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="outline" className={className}>
           <ScanSearch />
-          Inspect Flagged Traffic
+          Inspect flagged traffic
         </Button>
       </SheetTrigger>
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto sm:max-w-xl">
-        <SheetHeader>
-          <SheetTitle>SHAP Diagnostics</SheetTitle>
+        <SheetHeader className="p-6 pr-16">
+          <SheetTitle className="text-lg">Why traffic was flagged</SheetTitle>
           <SheetDescription>
             One test flow per traffic type that the latest global model flagged, false alarms
-            included. Red bars pushed the model toward{" "}
-            <span className="text-rose-400">attack</span>, teal toward{" "}
-            <span className="text-teal-400">benign</span>.
+            included. Bars are SHAP values: red, to the right, pushed the model toward attack;
+            the rest, to the left, toward benign.
           </SheetDescription>
         </SheetHeader>
 
-        {!flows && !error && (
-          <p className="text-muted-foreground flex items-center gap-2 px-4 py-6 text-sm">
-            <Loader2 className="size-4 animate-spin" /> Computing SHAP values…
-          </p>
-        )}
+        {!flows && !error && <Placeholder />}
         {error && (
-          <p role="alert" className="px-4 py-6 text-sm text-rose-400">
+          <p role="alert" className="px-6 py-6 text-sm">
             {error}
           </p>
         )}
         {flows?.length === 0 && (
-          <p className="text-muted-foreground px-4 py-6 text-sm">
+          <p className="text-muted-foreground px-6 py-6 text-sm">
             The latest model flagged nothing in the test split.
           </p>
         )}
 
         {selected && (
           <>
-            <div className="border-b px-4 pb-4">
-              <h3 className="mb-3 text-sm font-semibold">
-                Why <span className="font-mono">{selected.id}</span> was flagged
+            <div className="border-b px-6 pb-6">
+              <h3 className="mb-4 font-semibold">
+                Flow <span className="font-mono">{selected.id}</span>, {(selected.confidence * 100).toFixed(1)}% sure it is an attack
               </h3>
               <AttributionChart flow={selected} />
             </div>
-            <div className="px-4 pt-2 pb-6">
+            <div className="px-4 pt-4 pb-6">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -165,16 +180,16 @@ export function XaiDrawer() {
                       key={f.id}
                       onClick={() => setSelectedId(f.id)}
                       data-state={f === selected ? "selected" : undefined}
-                      className="cursor-pointer"
+                      className="cursor-pointer transition-colors duration-150"
                     >
                       <TableCell className="font-mono text-xs">
-                        <button type="button" aria-pressed={f === selected} className="text-left">
+                        <button type="button" aria-pressed={f === selected} className="focus-visible:ring-ring rounded text-left outline-none focus-visible:ring-2">
                           {f.id}
                           <span className="text-muted-foreground block">port {f.dst_port}</span>
                         </button>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={f.false_alarm ? "secondary" : "destructive"}>
+                        <Badge variant={f.false_alarm ? "secondary" : "outline"}>
                           {f.false_alarm ? "Benign (false alarm)" : f.label}
                         </Badge>
                       </TableCell>

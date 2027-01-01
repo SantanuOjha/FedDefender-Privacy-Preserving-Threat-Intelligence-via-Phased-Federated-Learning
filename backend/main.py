@@ -38,6 +38,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 log = logging.getLogger("gateway")
 
 PHASE1_SUMMARY = ROOT / "logs" / "phase1_summary.json"
+EXPERIMENTS = ROOT / "logs" / "experiments.json"
 PROCESSED = ROOT / "data" / "processed"
 
 app = FastAPI(title="FedDefender Control Gateway", version="3.0")
@@ -66,7 +67,8 @@ def _state() -> Dict[str, Any]:
     """The run plus the fixed facts the dashboard draws around it."""
     baseline = None
     if PHASE1_SUMMARY.exists():
-        baseline = json.loads(PHASE1_SUMMARY.read_text())["target_upper_bound"]
+        metrics = json.loads(PHASE1_SUMMARY.read_text())["metrics"]
+        baseline = {k: metrics[k] for k in ("accuracy", "precision", "recall", "f1")}
     return {**RUN.snapshot(), "available_clients": available_clients(), "baseline": baseline}
 
 
@@ -100,6 +102,12 @@ def start(req: StartRequest):
 def status():
     """Same payload the WebSocket streams."""
     return _state()
+
+
+@app.get("/api/results")
+def results():
+    """Saved runs from run_experiments.py, so the dashboard has something to show before a run."""
+    return json.loads(EXPERIMENTS.read_text())["results"] if EXPERIMENTS.exists() else []
 
 
 @app.get("/api/explain")

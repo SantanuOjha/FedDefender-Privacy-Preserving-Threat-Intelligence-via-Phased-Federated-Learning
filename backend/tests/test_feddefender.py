@@ -182,7 +182,7 @@ def call(url, body=None, method=None, headers=None):
         return e.code, e.headers, e.read()
 
 
-def test_gateway(gateway):
+def test_gateway(gateway, monkeypatch, tmp_path):
     from websockets.sync.client import connect
 
     start = f"{gateway}/api/federated/start"
@@ -194,6 +194,10 @@ def test_gateway(gateway):
 
     code, _, body = call(start, {"num_clients": 5})
     assert code == 400 and "Only 3" in json.loads(body)["error"]
+    saved = json.loads(call(f"{gateway}/api/results")[2])
+    assert {"recall", "precision", "history"} <= saved[1].keys()
+    monkeypatch.setattr(main, "EXPERIMENTS", tmp_path / "none.json")
+    assert json.loads(call(f"{gateway}/api/results")[2]) == []
     code, _, body = call(f"{gateway}/api/explain")
     assert code == 404 and "error" in json.loads(body)
 
@@ -203,4 +207,5 @@ def test_gateway(gateway):
         state = json.loads(ws.recv(timeout=5))
         assert (state["status"], state["total_rounds"], state["epsilon"]) == ("running", 4, 2.0)
         assert state["available_clients"] == 3 and state["rounds"] == []
+        assert state["baseline"].keys() == {"accuracy", "precision", "recall", "f1"}
     assert call(start, {})[0] == 409

@@ -43,3 +43,6 @@ next-env.d.ts
 
 AGENTS.md
 CLAUDE.md
+
+# Font files: check each licence allows redistribution before tracking them
+/public/fonts/

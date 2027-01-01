@@ -48,6 +48,9 @@ client 3 ─┘  (Opacus DP)    │ FedAvg, score │   (WebSocket)  │  gatewa
   the budget for the whole run (δ = 10⁻⁶), and the dashboard shows how much has been spent.
 - **Explanations.** The dashboard shows SHAP values for real test flows that the latest model
   flagged, including its false alarms.
+- **Dashboard.** The opening 3D scene is the result itself: 100 dots for 100 attacks, where dark
+  ones stop at the shield and red ones get through. Below it you can compare what each privacy
+  budget costs, or launch a run and follow it round by round.
 
 ## Run it
 
@@ -68,7 +71,12 @@ cd backend && uvicorn main:app --port 8000
 cd frontend && npm install && npm run dev
 ```
 
-Open http://localhost:3000 and launch a run. Without the dashboard:
+Open http://localhost:3000. It starts on the saved results above; launch a run to watch one live.
+
+The headline font, [Neofolia](https://befonts.com/neofolia-font.html), is not in this repository.
+Put `neofolia.woff` in `frontend/public/fonts/` to use it; otherwise headlines use Manrope.
+
+Without the dashboard:
 
 ```bash
 python backend/run_phase2.py --rounds 10 --enable-dp --epsilon 1
